@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ჩემი საიტი – შესვლა და რეგისტრაცია</title>
+<style>
+  :root{
+    --bg:#eef2f1; --card:#ffffff; --ink:#16302b; --muted:#5d716c;
+    --line:#cfdad7; --accent:#0f766e; --accent-dark:#0b5a54; --danger:#b42318; --ok:#16794c;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0f1b19; --card:#162623; --ink:#e6f1ee; --muted:#9bb2ad; --line:#2a403c; --accent:#2dd4bf; --accent-dark:#5eead4; --danger:#f97066; --ok:#4ade80; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans Georgian",system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+  header{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+  .logo{font-weight:700;font-size:1.2rem;color:var(--accent)}
+  nav{display:flex;gap:8px;align-items:center}
+  .btn{border:1px solid var(--accent);background:var(--accent);color:#fff;padding:9px 18px;border-radius:8px;font-size:.95rem;cursor:pointer;font-family:inherit}
+  .btn:hover{background:var(--accent-dark)}
+  .btn.ghost{background:transparent;color:var(--accent)}
+  .btn.ghost:hover{background:rgba(15,118,110,.1)}
+  .btn:focus-visible,input:focus-visible,.tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  main{flex:1;display:flex;align-items:center;justify-content:center;padding:24px}
+  .hero{max-width:560px;text-align:center}
+  .hero h1{font-size:2rem;margin:0 0 12px}
+  .hero p{color:var(--muted);line-height:1.6;margin:0 0 24px}
+
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px}
+  .overlay.open{display:flex}
+  .modal{background:var(--card);width:100%;max-width:400px;border-radius:14px;padding:28px;position:relative;border:1px solid var(--line)}
+  .close{position:absolute;top:10px;right:14px;background:none;border:none;font-size:1.6rem;color:var(--muted);cursor:pointer}
+  .tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:20px}
+  .tab{flex:1;background:none;border:none;padding:10px;font-size:1rem;font-family:inherit;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+  form{display:none;flex-direction:column;gap:14px}
+  form.active{display:flex}
+  label{font-size:.9rem;display:flex;flex-direction:column;gap:6px}
+  input{padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:1rem;background:var(--bg);color:var(--ink);font-family:inherit}
+  .msg{min-height:1.2em;font-size:.9rem}
+  .msg.error{color:var(--danger)} .msg.ok{color:var(--ok)}
+  .welcome{display:none;align-items:center;gap:12px}
+  .welcome.show{display:flex}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ჩემი საიტი</div>
+  <nav>
+    <div id="guestNav">
+      <button class="btn ghost" data-open="login">შესვლა</button>
+      <button class="btn" data-open="register">რეგისტრაცია</button>
+    </div>
+    <div id="userNav" class="welcome">
+      <span id="userName"></span>
+      <button class="btn ghost" id="logoutBtn">გასვლა</button>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1 id="heroTitle">კეთილი იყოს შენი მობრძანება</h1>
+    <p id="heroText">დარეგისტრირდი ან შედი ანგარიშში, რომ საიტის ყველა შესაძლებლობით ისარგებლო.</p>
+  </section>
+</main>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="ავტორიზაცია">
+  <div class="modal">
+    <button class="close" id="closeBtn" aria-label="დახურვა">&times;</button>
+    <div class="tabs" role="tablist">
+      <button class="tab active" role="tab" data-tab="login">შესვლა</button>
+      <button class="tab" role="tab" data-tab="register">რეგისტრაცია</button>
+    </div>
+
+    <form id="login" class="active" novalidate>
+      <label>ელფოსტა<input type="email" name="email" autocomplete="email" required></label>
+      <label>პაროლი<input type="password" name="password" autocomplete="current-password" required></label>
+      <div class="msg" id="loginMsg" role="alert"></div>
+      <button class="btn" type="submit">შესვლა</button>
+    </form>
+
+    <form id="register" novalidate>
+      <label>სახელი<input type="text" name="name" autocomplete="name" required></label>
+      <label>ელფოსტა<input type="email" name="email" autocomplete="email" required></label>
+      <label>პაროლი (მინიმუმ 6 სიმბოლო)<input type="password" name="password" autocomplete="new-password" required></label>
+      <label>გაიმეორე პაროლი<input type="password" name="confirm" autocomplete="new-password" required></label>
+      <div class="msg" id="registerMsg" role="alert"></div>
+      <button class="btn" type="submit">ანგარიშის შექმნა</button>
+    </form>
+  </div>
+</div>
+
+<script>
+/*
+  ყურადღება: ეს დემო ვერსიაა. მონაცემები ინახება ბრაუზერის localStorage-ში.
+  რეალურ საიტზე ავტორიზაცია უნდა მუშაობდეს სერვერზე (პაროლის ჰეშირებით).
+*/
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+const store = {
+  get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
+  set(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} },
+  del(key) { try { localStorage.removeItem(key); } catch {} }
+};
+
+async function hash(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+const overlay = $('#overlay');
+function openModal(tab) { overlay.classList.add('open'); switchTab(tab); }
+function closeModal() { overlay.classList.remove('open'); }
+function switchTab(name) {
+  $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  $$('form').forEach(f => f.classList.toggle('active', f.id === name));
+  $('#loginMsg').textContent = ''; $('#registerMsg').textContent = '';
+}
+function setMsg(el, text, type) { el.textContent = text; el.className = 'msg ' + type; }
+
+$$('[data-open]').forEach(b => b.addEventListener('click', () => openModal(b.dataset.open)));
+$$('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+$('#closeBtn').addEventListener('click', closeModal);
+overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+$('#register').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, msg = $('#registerMsg');
+  const name = f.name.value.trim(), email = f.email.value.trim().toLowerCase();
+  const pass = f.password.value, confirm = f.confirm.value;
+
+  if (!name || !email || !pass) return setMsg(msg, 'შეავსე ყველა ველი.', 'error');
+  if (!/^\S+@\S+\.\S+$/.test(email)) return setMsg(msg, 'ელფოსტის ფორმატი არასწორია.', 'error');
+  if (pass.length < 6) return setMsg(msg, 'პაროლი მინიმუმ 6 სიმბოლო უნდა იყოს.', 'error');
+  if (pass !== confirm) return setMsg(msg, 'პაროლები არ ემთხვევა.', 'error');
+
+  const users = store.get('users', {});
+  if (users[email]) return setMsg(msg, 'ამ ელფოსტით ანგარიში უკვე არსებობს.', 'error');
+
+  users[email] = { name, pass: await hash(pass) };
+  store.set('users', users);
+  f.reset();
+  setMsg(msg, 'ანგარიში შეიქმნა. ახლა შეგიძლია შეხვიდე.', 'ok');
+  setTimeout(() => switchTab('login'), 900);
+});
+
+$('#login').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, msg = $('#loginMsg');
+  const email = f.email.value.trim().toLowerCase(), pass = f.password.value;
+  const user = store.get('users', {})[email];
+
+  if (!user || user.pass !== await hash(pass)) return setMsg(msg, 'ელფოსტა ან პაროლი არასწორია.', 'error');
+
+  store.set('session', { email, name: user.name });
+  f.reset(); closeModal(); render();
+});
+
+$('#logoutBtn').addEventListener('click', () => { store.del('session'); render(); });
+
+function render() {
+  const s = store.get('session', null);
+  $('#guestNav').style.display = s ? 'none' : 'block';
+  $('#userNav').classList.toggle('show', !!s);
+  if (s) {
+    $('#userName').textContent = s.name;
+    $('#heroTitle').textContent = 'გამარჯობა, ' + s.name + '!';
+    $('#heroText').textContent = 'შენ წარმატებით შეხვედი ანგარიშში.';
+  } else {
+    $('#heroTitle').textContent = 'კეთილი იყოს შენი მობრძანება';
+    $('#heroText').textContent = 'დარეგისტრირდი ან შედი ანგარიშში, რომ საიტის ყველა შესაძლებლობით ისარგებლო.';
+  }
+}
+render();
+</script>
+</body>
+</html>
